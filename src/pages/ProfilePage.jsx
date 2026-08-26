@@ -85,7 +85,7 @@ export default function ProfilePage({ setPage }) {
           </p>
         </div>
 
-        <div className="profile-actions"><button className="outline" onClick={() => setPage('history')}>履歴を見る</button><button className="outline logout" onClick={logout}>ログアウト</button></div>
+        <div className="profile-actions"><button className="outline" onClick={() => setPage('bookings')}>予約を見る</button><button className="outline" onClick={() => setPage('history')}>履歴を見る</button><button className="outline logout" onClick={logout}>ログアウト</button></div>
 
       </header>
 

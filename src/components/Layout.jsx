@@ -97,7 +97,7 @@ export default function Layout({
 
       <nav className="bottom-nav">
 
-        {NAV_ITEMS.map(nav)}
+        {NAV_ITEMS.filter(item => item[0] !== 'bookings').map(nav)}
 
       </nav>
 
