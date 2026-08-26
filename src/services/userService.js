@@ -41,3 +41,19 @@ export function listenHistories(uid, callback, onError) {
     onError
   );
 }
+
+export function listenTodayStudySessions(uid, dayKey, callback, onError) {
+  return onSnapshot(
+    query(collection(db, 'studySessions'), where('userId', '==', uid), where('dayKey', '==', dayKey)),
+    snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))),
+    onError
+  );
+}
+
+export function listenActiveStudySessions(classId, callback, onError) {
+  return onSnapshot(
+    query(collection(db, 'activeStudySessions'), where('classId', '==', classId), where('status', '==', 'running')),
+    snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))),
+    onError
+  );
+}

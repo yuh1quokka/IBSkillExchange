@@ -5,4 +5,6 @@
   { "collectionGroup": "histories", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] },
   { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "classId", "order": "ASCENDING" }, { "fieldPath": "monthlyContributionKey", "order": "ASCENDING" }, { "fieldPath": "monthlyContributionCoins", "order": "DESCENDING" }] }
   ,{ "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] }
+  ,{ "collectionGroup": "studySessions", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "dayKey", "order": "ASCENDING" }] }
+  ,{ "collectionGroup": "activeStudySessions", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "classId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }] }
 ] }

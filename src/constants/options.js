@@ -30,5 +30,6 @@ export const NAV_ITEMS = [
   ['requests', '◇', 'リクエスト'],
   ['create', '＋', '出品'],
   ['bookings', '▣', '予約'],
+  ['studyRoom', '◷', '自主学習室'],
   ['profile', '☺', 'プロフィール'],
 ];

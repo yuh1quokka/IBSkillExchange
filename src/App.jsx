@@ -15,6 +15,7 @@ import BookingsPage from './pages/BookingsPage';
 import ProfilePage from './pages/ProfilePage';
 import RankingPage from './pages/RankingPage';
 import HistoryPage from './pages/HistoryPage';
+import StudyRoomPage from './pages/StudyRoomPage';
 import { useEffect } from 'react';
 
 const screens = {
@@ -25,7 +26,8 @@ const screens = {
   bookings: BookingsPage,
   profile: ProfilePage,
   ranking: RankingPage,
-  history: HistoryPage
+  history: HistoryPage,
+  studyRoom: StudyRoomPage
 };
 
 function Router() {

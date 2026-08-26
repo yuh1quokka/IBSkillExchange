@@ -1,6 +1,15 @@
 export const monthKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
+export const tokyoDayKey = (value = new Date()) => {
+  const date = value instanceof Date ? value : new Date(value);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const field = type => parts.find(part => part.type === type)?.value;
+  return `${field('year')}-${field('month')}-${field('day')}`;
+};
+
 export const formatDate = value => {
 
   if (!value) return '日時未設定';
