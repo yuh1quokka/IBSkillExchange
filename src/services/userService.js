@@ -1,4 +1,4 @@
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from './firebase';
 import { monthKey } from '../utils/helpers';
 
@@ -54,6 +54,14 @@ export function listenActiveStudySessions(classId, callback, onError) {
   return onSnapshot(
     query(collection(db, 'activeStudySessions'), where('classId', '==', classId), where('status', '==', 'running')),
     snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))),
+    onError
+  );
+}
+
+export function listenMyActiveStudySession(uid, callback, onError) {
+  return onSnapshot(
+    doc(db, 'activeStudySessions', uid),
+    snapshot => callback(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null),
     onError
   );
 }

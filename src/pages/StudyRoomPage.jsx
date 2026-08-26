@@ -3,14 +3,20 @@ import { Pause, Play, Square } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useRealtime } from '../hooks/useRealtime';
-import { listenActiveStudySessions, listenTodayStudySessions } from '../services/userService';
-import { finalizeStudySession, saveActiveStudySession } from '../services/studyService';
+import { listenActiveStudySessions, listenMyActiveStudySession, listenTodayStudySessions } from '../services/userService';
+import { createActiveStudySession, finalizeStudySession, saveActiveStudySession } from '../services/studyService';
 import { tokyoDayKey } from '../utils/helpers';
 
 const toMillis = value => value?.toMillis ? value.toMillis() : Number(value) || 0;
 const draftKey = uid => `studyRoomDraft:${uid}`;
 const newSessionId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const totalMs = (session, now = Date.now()) => (Array.isArray(session?.activePeriods) ? session.activePeriods : []).reduce((total, period) => total + Math.max(0, (toMillis(period?.endAt) || now) - toMillis(period?.startAt)), 0);
+const fromActiveSession = active => active ? {
+  // Older live documents did not have sessionId; their uid document id is a stable fallback.
+  id: active.sessionId || active.id, status: active.status, startAt: toMillis(active.startAt), pauseAt: active.pauseAt ? toMillis(active.pauseAt) : null,
+  resumeAt: active.resumeAt ? toMillis(active.resumeAt) : null,
+  activePeriods: (Array.isArray(active.activePeriods) ? active.activePeriods : []).map(period => ({ startAt: toMillis(period.startAt), endAt: period.endAt ? toMillis(period.endAt) : null }))
+} : null;
 const formatDuration = milliseconds => { const seconds = Math.floor(milliseconds / 1000); const hours = Math.floor(seconds / 3600); const minutes = Math.floor((seconds % 3600) / 60); return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; };
 const formatMinutes = minutes => { const hours = Math.floor(minutes / 60); const rest = minutes % 60; return hours ? `${hours}時間${rest}分` : `${rest}分`; };
 
@@ -24,8 +30,18 @@ export default function StudyRoomPage() {
   const today = tokyoDayKey(now);
   const { data: sessions, error } = useRealtime((ok, fail) => listenTodayStudySessions(authUser.uid, today, ok, fail), [authUser.uid, today]);
   const { data: activeSessions, error: activeError } = useRealtime((ok, fail) => listenActiveStudySessions(profile.classId, ok, fail), [profile.classId]);
+  const { data: myActiveSession, loading: myActiveLoading, error: myActiveError } = useRealtime((ok, fail) => listenMyActiveStudySession(authUser.uid, ok, fail), [authUser.uid]);
 
   useEffect(() => { if (!session || session.status === 'finished') return; localStorage.setItem(draftKey(authUser.uid), JSON.stringify(session)); }, [session, authUser.uid]);
+  // The active document is authoritative so all devices for this uid share one timer.
+  useEffect(() => {
+    if (myActiveLoading) return;
+    if (!myActiveSession) {
+      setSession(current => current?.status === 'finished' ? current : null);
+      return;
+    }
+    setSession(fromActiveSession(myActiveSession));
+  }, [myActiveSession, myActiveLoading]);
   // Also refreshes active classmates' elapsed times and changes the Tokyo day key at midnight.
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
@@ -49,7 +65,14 @@ export default function StudyRoomPage() {
     const startedAt = Date.now();
     const next = { id: newSessionId(), status: 'running', startAt: startedAt, pauseAt: null, resumeAt: null, activePeriods: [{ startAt: startedAt, endAt: null }] };
     setBusy(true);
-    try { await syncActive(next); setResult(null); setNow(startedAt); setSession(next); } catch (startError) { toast(startError.message || '学習の開始状態を保存できませんでした。通信を確認してもう一度お試しください。', 'error'); } finally { setBusy(false); }
+    try {
+      const created = await createActiveStudySession({ uid: authUser.uid, username: profile.username, classId: profile.classId, session: next });
+      if (!created.created) {
+        toast('すでに別の端末で学習セッションが進行中です。既存のセッションを表示します。');
+        return;
+      }
+      setResult(null); setNow(startedAt); setSession(next);
+    } catch (startError) { toast(startError.message || '学習の開始状態を保存できませんでした。通信を確認してもう一度お試しください。', 'error'); } finally { setBusy(false); }
   };
   const pause = async () => {
     if (!session || busy) return;
@@ -81,9 +104,9 @@ export default function StudyRoomPage() {
 
   return <div className="study-room">
     <header className="simple-header"><p className="eyebrow">STUDY ROOM</p><h1>自主学習室</h1><p>集中した実時間を記録して、1分につき1 coinを獲得できます。</p></header>
-    {(error || activeError) && <p className="message error">{error ? `今日の学習時間を読み込めませんでした。${error}` : `勉強中のユーザーを読み込めませんでした。${activeError}`}</p>}
+    {(error || activeError || myActiveError) && <p className="message error">{error ? `今日の学習時間を読み込めませんでした。${error}` : activeError ? `勉強中のユーザーを読み込めませんでした。${activeError}` : `進行中の学習状態を読み込めませんでした。${myActiveError}`}</p>}
     <section className="study-room-card"><span className={`study-status ${status}`}>{status === 'running' ? '学習中' : status === 'paused' ? '一時停止中' : status === 'finished' ? '記録完了' : '開始前'}</span><div className="study-timer" aria-label="現在の学習時間">{formatDuration(elapsedMs)}</div><p>停止中の時間は学習時間に含まれません。</p><div className="study-actions">
-      {status === 'idle' && <button className="primary study-action" onClick={start} disabled={busy}><Play size={18} fill="currentColor" /> 勉強開始</button>}
+      {status === 'idle' && <button className="primary study-action" onClick={start} disabled={busy || myActiveLoading}><Play size={18} fill="currentColor" /> {myActiveLoading ? '同期中…' : '勉強開始'}</button>}
       {status === 'running' && <><button className="outline study-action" onClick={pause} disabled={busy}><Pause size={18} fill="currentColor" /> 一時停止</button><button className="primary study-action" onClick={finish} disabled={busy}><Square size={16} fill="currentColor" /> {busy ? '記録中…' : '勉強終了'}</button></>}
       {status === 'paused' && <><button className="primary study-action" onClick={resume} disabled={busy}><Play size={18} fill="currentColor" /> 再開</button><button className="outline study-action" onClick={finish} disabled={busy}><Square size={16} fill="currentColor" /> {busy ? '記録中…' : '勉強終了'}</button></>}
       {status === 'finished' && <button className="primary study-action" onClick={start} disabled={busy}><Play size={18} fill="currentColor" /> もう一度勉強する</button>}

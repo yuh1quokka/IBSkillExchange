@@ -1,16 +1,28 @@
-import { doc, runTransaction, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
 const asTimestamp = value => Timestamp.fromMillis(value);
 
-export async function saveActiveStudySession({ uid, username, classId, session }) {
-  await setDoc(doc(db, 'activeStudySessions', uid), {
-    userId: uid, username: username || 'クラスメイト', classId: classId || '', status: session.status,
-    startAt: asTimestamp(session.startAt), pauseAt: session.pauseAt ? asTimestamp(session.pauseAt) : null,
-    resumeAt: session.resumeAt ? asTimestamp(session.resumeAt) : null,
-    activePeriods: session.activePeriods.map(period => ({ startAt: asTimestamp(period.startAt), endAt: period.endAt ? asTimestamp(period.endAt) : null })),
-    updatedAt: serverTimestamp()
+const activeSessionData = ({ uid, username, classId, session }) => ({
+  userId: uid, username: username || 'クラスメイト', classId: classId || '', sessionId: session.id, status: session.status,
+  startAt: asTimestamp(session.startAt), pauseAt: session.pauseAt ? asTimestamp(session.pauseAt) : null,
+  resumeAt: session.resumeAt ? asTimestamp(session.resumeAt) : null,
+  activePeriods: session.activePeriods.map(period => ({ startAt: asTimestamp(period.startAt), endAt: period.endAt ? asTimestamp(period.endAt) : null })),
+  updatedAt: serverTimestamp()
+});
+
+export async function createActiveStudySession(input) {
+  const activeRef = doc(db, 'activeStudySessions', input.uid);
+  return runTransaction(db, async transaction => {
+    const existing = await transaction.get(activeRef);
+    if (existing.exists()) return { created: false, activeSession: existing.data() };
+    transaction.set(activeRef, activeSessionData(input));
+    return { created: true };
   });
+}
+
+export async function saveActiveStudySession({ uid, username, classId, session }) {
+  await updateDoc(doc(db, 'activeStudySessions', uid), activeSessionData({ uid, username, classId, session }));
 }
 
 // The pre-generated session id makes settlement idempotent across retries/reloads.
