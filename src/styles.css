@@ -21,3 +21,284 @@
 
 /* Mobile bottom navigation keeps the current icons while hiding only labels. */
 @media(max-width:900px){.bottom-nav button{font-size:0}.bottom-nav button>span{font-size:18px}}
+/* =========================================
+   PROFILE AVATAR PICKER
+========================================= */
+
+.profile-avatar-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.profile-avatar-button {
+  position: relative;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.profile-avatar-button:hover {
+  transform: translateY(-2px);
+}
+
+.profile-avatar-emoji {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #85aade;
+  color: white;
+  font-size: 14px;
+  border: 3px solid white;
+}
+
+.avatar-change-button {
+  border: none;
+  background: transparent;
+  color: #547cad;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avatar-change-button:hover {
+  text-decoration: underline;
+}
+
+
+/* =========================================
+   AVATAR PICKER OVERLAY
+========================================= */
+
+.avatar-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(35, 45, 65, 0.35);
+  backdrop-filter: blur(5px);
+}
+
+
+/* =========================================
+   AVATAR PICKER
+========================================= */
+
+.avatar-picker {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+
+  padding: 28px;
+
+  border: 1px solid #e6ebf2;
+  border-radius: 20px;
+
+  background: #fff;
+
+  box-shadow: 0 20px 60px rgba(40, 60, 90, 0.2);
+}
+
+.avatar-picker-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.avatar-picker-header h2 {
+  margin: 3px 0 0;
+}
+
+.avatar-close-button {
+  width: 36px;
+  height: 36px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #f3f6fa;
+  color: #667085;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+}
+
+.avatar-picker-description {
+  margin: 8px 0 22px;
+  color: #7a8698;
+  font-size: 13px;
+}
+
+
+/* =========================================
+   AVATAR OPTIONS
+========================================= */
+
+.avatar-options {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 10px;
+}
+
+.avatar-option {
+  position: relative;
+
+  aspect-ratio: 1;
+
+  border: 2px solid transparent;
+  border-radius: 14px;
+
+  background: #f5f7fb;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.avatar-option:hover {
+  transform: translateY(-2px);
+  background: #edf3fc;
+}
+
+.avatar-option > span:first-child {
+  font-size: 28px;
+}
+
+.avatar-option.selected {
+  border-color: #85aade;
+  background: #edf3fc;
+}
+
+.avatar-check {
+  position: absolute;
+
+  right: -5px;
+  top: -5px;
+
+  width: 20px;
+  height: 20px;
+
+  border-radius: 50%;
+
+  background: #85aade;
+  color: white;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* =========================================
+   PREVIEW
+========================================= */
+
+.avatar-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-top: 22px;
+  padding: 15px;
+
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+
+  background: #f8faff;
+}
+
+.avatar-preview-label {
+  margin-right: auto;
+
+  color: #8995a5;
+  font-size: 11px;
+}
+
+.avatar-preview-icon {
+  width: 45px;
+  height: 45px;
+
+  border-radius: 50%;
+
+  background: #eaf1fb;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 26px;
+}
+
+
+/* =========================================
+   PICKER BUTTONS
+========================================= */
+
+.avatar-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+
+  margin-top: 20px;
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+
+  .avatar-picker {
+    padding: 21px;
+    border-radius: 18px;
+  }
+
+  .avatar-options {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+
+  .avatar-option > span:first-child {
+    font-size: 28px;
+  }
+
+  .avatar-picker-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .avatar-picker-actions button {
+    width: 100%;
+  }
+
+}

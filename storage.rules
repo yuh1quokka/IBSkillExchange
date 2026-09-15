@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /noteImages/{uid}/{noteId}/{fileName} {
+      allow read: if request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.classId
+          == firestore.get(/databases/(default)/documents/notes/$(noteId)).data.classId;
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

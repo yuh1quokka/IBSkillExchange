@@ -16,6 +16,14 @@ service cloud.firestore {
     match /studySessions/{id} { allow read: if own(resource.data.userId); allow create: if own(request.resource.data.userId); allow update, delete: if false; }
     // One live session per user. Classmates can only read active sessions in their class.
     match /activeStudySessions/{uid} { allow read: if sameClass(resource.data); allow create: if own(request.resource.data.userId) && sameClass(request.resource.data); allow update, delete: if own(resource.data.userId); }
+    match /notes/{id} {
+      allow read: if sameClass(resource.data);
+      allow create: if own(request.resource.data.uid) && sameClass(request.resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'classId', 'title', 'imageUrls', 'imagePaths', 'createdAt']);
+      allow update: if own(resource.data.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title']);
+      allow delete: if own(resource.data.uid);
+    }
     match /notifications/{id} { allow read, update: if signedIn() && resource.data.userId == request.auth.uid; allow create: if signedIn() && sameClass(request.resource.data); }
     match /classes/{id} { allow read: if signedIn(); allow write: if false; }
   }

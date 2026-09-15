@@ -31,5 +31,6 @@ export const NAV_ITEMS = [
   ['create', '＋', '出品'],
   ['bookings', '▣', '予約'],
   ['studyRoom', '◷', '自主学習室'],
+  ['notes', '▤', 'ノート共有'],
   ['profile', '☺', 'プロフィール'],
 ];
