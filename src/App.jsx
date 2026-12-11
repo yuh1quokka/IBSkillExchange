@@ -13,9 +13,9 @@ import CreateRequestPage from './pages/CreateRequestPage';
 import RequestsPage from './pages/RequestsPage';
 import BookingsPage from './pages/BookingsPage';
 import ProfilePage from './pages/ProfilePage';
-import RankingPage from './pages/RankingPage';
-import HistoryPage from './pages/HistoryPage';
+import LearningProgressPage from './pages/LearningProgressPage';
 import StudyRoomPage from './pages/StudyRoomPage';
+import LiveNowPage from './pages/LiveNowPage';
 import NotesPage from './pages/NotesPage';
 import { useEffect } from 'react';
 
@@ -26,9 +26,9 @@ const screens = {
   requests: RequestsPage,
   bookings: BookingsPage,
   profile: ProfilePage,
-  ranking: RankingPage,
-  history: HistoryPage,
+  progress: LearningProgressPage,
   studyRoom: StudyRoomPage,
+  liveNow: LiveNowPage,
   notes: NotesPage
 };
 

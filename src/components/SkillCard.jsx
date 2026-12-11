@@ -5,7 +5,8 @@ export default function SkillCard({
   onReserve,
   reserved = false,
   onDelete,
-  onEdit
+  onEdit,
+  onOpenProfile
 }) {
 
   const currentStudents = skill.currentStudents || 0;
@@ -21,9 +22,11 @@ export default function SkillCard({
           {skill.category}
         </span>
 
-        <span className="coin">
-          ◉ {skill.price}
-        </span>
+        <div className="skill-author">
+          {onOpenProfile ? <button className="skill-author-avatar" onClick={() => onOpenProfile(skill.userId)} aria-label={`${skill.sellerName || '投稿者'}のプロフィールを開く`}>{skill.sellerAvatar || '🐻'}</button> : <span className="skill-author-avatar">{skill.sellerAvatar || '🐻'}</span>}
+          {onOpenProfile ? <button className="skill-author-name" onClick={() => onOpenProfile(skill.userId)}>{skill.sellerName || '投稿者'}</button> : <span className="skill-author-name-text">{skill.sellerName || '投稿者'}</span>}
+        </div>
+
       </div>
 
       <h3>{skill.title}</h3>
@@ -42,12 +45,7 @@ export default function SkillCard({
         👥 {currentStudents} / {maxStudents}人予約済み
       </div>
 
-      <footer>
-
-        <span>
-          by {skill.sellerName}
-        </span>
-
+      <footer className="skill-card-actions">
         <div
           style={{
             display: 'flex',

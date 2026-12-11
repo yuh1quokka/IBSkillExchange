@@ -1,5 +1,3 @@
-import { User, House, Diamond, SquarePlus, CalendarDays } from 'lucide-react';
-
 export const CATEGORIES = [
   'Biology',
   'Chemistry',
@@ -28,9 +26,8 @@ export const CLASSES = [
 export const NAV_ITEMS = [
   ['home', '⌂', 'ホーム'],
   ['requests', '◇', 'リクエスト'],
-  ['create', '＋', '出品'],
-  ['bookings', '▣', '予約'],
   ['studyRoom', '◷', '自主学習室'],
+  ['progress', '◒', '学習の記録'],
   ['notes', '▤', 'ノート共有'],
   ['profile', '☺', 'プロフィール'],
 ];

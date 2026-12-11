@@ -12,7 +12,6 @@ import {
 
 import { db } from './firebase';
 import { BOOKING_STATUS } from '../types/models';
-import { monthKey } from '../utils/helpers';
 
 const notificationRef = () => doc(collection(db, 'notifications'));
 const safeText = (value, fallback = '') => typeof value === 'string' && value.trim() ? value : fallback;
@@ -45,7 +44,7 @@ export async function reserveSkill(skill, buyer) {
     const maxStudents = latestSkill.maxStudents || 1;
     if (latestSkill.isActive === false || currentStudents >= maxStudents) throw new Error('このスキルは満員です。');
     const sellerId = safeText(latestSkill.userId, safeText(latestSkill.sellerId));
-    if (!sellerId) throw new Error('このスキルの出品者情報が不足しています。');
+    if (!sellerId) throw new Error('このスキルの投稿者情報が不足しています。');
     const schedule = bookingSchedule(latestSkill);
     const participantNames = [...(Array.isArray(latestSkill.participantNames) ? latestSkill.participantNames : []), safeText(buyer.username, 'クラスメイト')];
     tx.set(bookingRef, {
@@ -62,7 +61,6 @@ export async function reserveSkill(skill, buyer) {
 
       classId: safeText(latestSkill.classId, safeText(buyer.classId)),
 
-      price: Number(latestSkill.price) || 0,
       duration: schedule.duration,
       availableDate: schedule.availableDate,
       startTime: schedule.startTime,
@@ -143,204 +141,43 @@ export function listenBookings(uid, callback, onError) {
   };
 }
 
+export function listenLessonStats(uid, callback, onError) {
+  let taught = [], received = [];
+  const emit = () => {
+    const completedTaught = taught.filter(item => item.status === BOOKING_STATUS.COMPLETED);
+    const completedReceived = received.filter(item => item.status === BOOKING_STATUS.COMPLETED);
+    callback({ taught: new Map(completedTaught.map(item => [item.id, item])).size, received: new Map(completedReceived.map(item => [item.id, item])).size });
+  };
+  const taughtUnsubscribe = onSnapshot(query(collection(db, 'bookings'), where('sellerId', '==', uid)), snapshot => { taught = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); emit(); }, onError);
+  const receivedUnsubscribe = onSnapshot(query(collection(db, 'bookings'), where('buyerId', '==', uid)), snapshot => { received = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); emit(); }, onError);
+  return () => { taughtUnsubscribe(); receivedUnsubscribe(); };
+}
+
 
 
 
 
 export async function completeLesson(bookingId, buyerId) {
-
-
   await runTransaction(db, async tx => {
-
-
     const bookingRef = doc(db, 'bookings', bookingId);
-
     const bookingSnap = await tx.get(bookingRef);
-
-
-
     if (!bookingSnap.exists()) {
       throw new Error('予約が見つかりません。');
     }
-
-
-
     const booking = bookingSnap.data();
-
     if (!booking.buyerId || !booking.sellerId || !booking.skillId || !booking.classId) {
       throw new Error('この予約は必要な情報が不足しているため、完了できません。');
     }
-
-
-
     if (booking.buyerId !== buyerId) {
       throw new Error('受講者のみ完了できます。');
     }
-
-
-
     if (booking.status !== BOOKING_STATUS.RESERVED) {
       throw new Error('このレッスンは既に処理されています。');
     }
-
-
-
-
-    const buyerRef = doc(
-      db,
-      'users',
-      booking.buyerId
-    );
-
-
-    const sellerRef = doc(
-      db,
-      'users',
-      booking.sellerId
-    );
-
-
-
-    const [
-      buyerSnap,
-      sellerSnap
-    ] = await Promise.all([
-      tx.get(buyerRef),
-      tx.get(sellerRef)
-    ]);
-
-
-
-    if (!buyerSnap.exists() || !sellerSnap.exists()) {
-      throw new Error('ユーザー情報が見つかりません。');
-    }
-
-
-
-
-    if (
-      (buyerSnap.data().currentCoins || 0)
-      < (Number(booking.price) || 0)
-    ) {
-      throw new Error('コインが不足しています。');
-    }
-
-
-
-
-    const seller = sellerSnap.data();
-
-
-
-    const isNewMonth =
-      seller.monthlyContributionKey !== monthKey();
-
-
-
-
-    tx.update(
-      buyerRef,
-      {
-        currentCoins:
-          buyerSnap.data().currentCoins - (Number(booking.price) || 0)
-      }
-    );
-
-
-
-
-    tx.update(
-      sellerRef,
-      {
-        currentCoins:
-          (seller.currentCoins || 0)
-          + (Number(booking.price) || 0),
-
-        contributionCoins:
-          (seller.contributionCoins || 0)
-          + (Number(booking.price) || 0),
-
-        monthlyContributionCoins:
-          (isNewMonth
-            ? 0
-            : seller.monthlyContributionCoins || 0)
-          + (Number(booking.price) || 0),
-
-        monthlyContributionKey:
-          monthKey()
-      }
-    );
-
-
-
-
-    tx.update(
-      bookingRef,
-      {
-        status: BOOKING_STATUS.COMPLETED,
-        completedAt: serverTimestamp()
-      }
-    );
-
-
-
-    // 1対1の場合、完了したら出品削除
-    const skillRef = doc(
-      db,
-      'skills',
-      booking.skillId
-    );
-
-
-    tx.update(
-      skillRef,
-      {
-        isActive:false
-      }
-    );
-
-
-
-
-    const histories = collection(
-      db,
-      'histories'
-    );
-
-
-
-    tx.set(
-      doc(histories),
-      {
-        userId: booking.buyerId,
-        classId: booking.classId,
-        type:'spent',
-        amount:-(Number(booking.price) || 0),
-        description:`「${safeText(booking.skillTitle, 'スキルセッション')}」を受講完了`,
-        bookingId,
-        createdAt:serverTimestamp()
-      }
-    );
-
-    tx.set(notificationRef(), { userId: booking.sellerId, classId: booking.classId, title: '授業が完了しました', message: '授業が完了しました。コインが移動しました', type: 'lesson_completed', targetPage: 'history', targetId: bookingId, read: false, createdAt: serverTimestamp() });
-
-
-
-    tx.set(
-      doc(histories),
-      {
-        userId: booking.sellerId,
-        classId: booking.classId,
-        type:'earned',
-        amount:Number(booking.price) || 0,
-        description:`「${safeText(booking.skillTitle, 'スキルセッション')}」を教えました`,
-        bookingId,
-        createdAt:serverTimestamp()
-      }
-    );
-
+    tx.update(bookingRef, { status: BOOKING_STATUS.COMPLETED, completedAt: serverTimestamp() });
+    tx.update(doc(db, 'skills', booking.skillId), { isActive: false });
+    tx.set(notificationRef(), { userId: booking.sellerId, classId: booking.classId, title: '授業が完了しました', message: '授業が完了しました。', type: 'lesson_completed', targetPage: 'bookings', targetId: bookingId, read: false, createdAt: serverTimestamp() });
   });
-
 }
 
 export async function cancelBooking(booking) {

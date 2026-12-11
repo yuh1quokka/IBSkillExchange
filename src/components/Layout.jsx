@@ -13,7 +13,7 @@ export default function Layout({
   const notifications = useBrowserNotifications(authUser?.uid);
   const unreadCount = notifications.filter(item => !item.read).length;
 
-  const nav = (item) => (
+  const navButton = (item) => (
 
     <button
       key={item[0]}
@@ -24,7 +24,7 @@ export default function Layout({
       }
       onClick={() => {
 
-        // ＋出品を押した時は
+        // ＋投稿を押した時は
         // リクエストの自動入力情報を消す
         if (item[0] === 'create') {
 
@@ -54,6 +54,7 @@ export default function Layout({
     </button>
 
   );
+  const nav = item => navButton(item);
 
 
   return (
@@ -80,9 +81,7 @@ export default function Layout({
 
           <small>
             {profile?.classId}
-            {' · '}
-            {profile?.currentCoins ?? 0}
-            {' coins'}
+            {' · 学び合いのメンバー'}
           </small>
 
         </div>
@@ -95,11 +94,7 @@ export default function Layout({
       </main>
 
 
-      <nav className="bottom-nav">
-
-        {NAV_ITEMS.filter(item => item[0] !== 'bookings').map(nav)}
-
-      </nav>
+      <nav className="bottom-nav">{NAV_ITEMS.map(nav)}</nav>
 
 
     </div>

@@ -14,6 +14,9 @@ service cloud.firestore {
     match /histories/{id} { allow read: if signedIn() && resource.data.userId == request.auth.uid; allow create: if signedIn() && sameClass(request.resource.data); }
     // Study records are immutable and private to their owner.
     match /studySessions/{id} { allow read: if own(resource.data.userId); allow create: if own(request.resource.data.userId); allow update, delete: if false; }
+    match /learningGoals/{uid} { allow read: if own(uid); allow create, update: if own(uid) && request.resource.data.userId == request.auth.uid; allow delete: if own(uid); }
+    match /userSubjects/{uid} { allow read: if own(uid); allow create, update: if own(uid) && request.resource.data.userId == request.auth.uid; allow delete: if own(uid); }
+    match /testResults/{id} { allow read, update, delete: if own(resource.data.userId); allow create: if own(request.resource.data.userId); }
     // One live session per user. Classmates can only read active sessions in their class.
     match /activeStudySessions/{uid} { allow read: if sameClass(resource.data); allow create: if own(request.resource.data.userId) && sameClass(request.resource.data); allow update, delete: if own(resource.data.userId); }
     match /notes/{id} {

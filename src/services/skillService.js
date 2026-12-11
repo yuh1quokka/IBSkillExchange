@@ -24,7 +24,6 @@ export async function createSkill(data, user) {
       category: String(data.category || 'Other').trim(),
       description: String(data.description || '').trim(),
 
-      price: Number(data.price),
       duration: Number(data.duration),
 
       availableDate: typeof data.availableDate === 'string' ? data.availableDate : '',
@@ -54,10 +53,10 @@ export async function getSkill(id) {
 export async function updateSkill(id, data, user) {
   const reference = doc(db, 'skills', id);
   const snapshot = await getDoc(reference);
-  if (!snapshot.exists() || snapshot.data().userId !== user.uid) throw new Error('自分が出品したスキルだけ編集できます。');
+  if (!snapshot.exists() || snapshot.data().userId !== user.uid) throw new Error('自分が投稿したスキルだけ編集できます。');
   return updateDoc(reference, {
     title: String(data.title || '').trim(), subject: String(data.subject || 'Other').trim(), category: String(data.category || 'Other').trim(), description: String(data.description || '').trim(),
-    price: Number(data.price) || 0, duration: Number(data.duration) || 15, maxStudents: Number(data.maxStudents) || 1,
+    duration: Number(data.duration) || 15, maxStudents: Number(data.maxStudents) || 1,
     availableDate: typeof data.availableDate === 'string' ? data.availableDate : '', startTime: typeof data.startTime === 'string' ? data.startTime : ''
   });
 }

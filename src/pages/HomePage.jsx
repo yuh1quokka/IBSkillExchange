@@ -6,6 +6,9 @@ import { useRealtime } from '../hooks/useRealtime';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import SkillCard from '../components/SkillCard';
+import UserProfileModal from '../components/UserProfileModal';
+import { listenClassUsers } from '../services/userService';
+import '../styles/profile-modal.css';
 
 export default function HomePage({ setPage }) {
   const { profile } = useAuth();
@@ -14,12 +17,20 @@ export default function HomePage({ setPage }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [date, setDate] = useState('');
+  const [profileUid, setProfileUid] = useState(null);
 
 
-  const { data: skills = [], error } = useRealtime(
+  const { data: skillsData, error } = useRealtime(
     (ok, fail) => listenSkills(profile.classId, ok, fail),
     [profile.classId]
   );
+  const skills = Array.isArray(skillsData) ? skillsData : [];
+  const { data: classUsersData } = useRealtime(
+    (ok, fail) => listenClassUsers(profile.classId, ok, fail),
+    [profile.classId]
+  );
+  const classUsers = Array.isArray(classUsersData) ? classUsersData : [];
+  const usersById = Object.fromEntries(classUsers.map(user => [user.uid, user]));
 
 
   const { data: bookings } = useRealtime(
@@ -50,12 +61,14 @@ export default function HomePage({ setPage }) {
   const reserve = async skill => {
     try {
       await reserveSkill(skill, profile);
-      showToast('予約を受け付けました。完了時にコインが移動します。');
+      showToast('予約を受け付けました。日程を確認して学び合いを始めましょう。');
     } catch (e) {
       showToast(e.message || '予約に失敗しました。', 'error');
     }
   };
   const editSkill = skill => { localStorage.setItem('editingSkill', JSON.stringify(skill)); setPage('create'); };
+  const openNewSkill = () => { localStorage.removeItem('selectedRequest'); localStorage.removeItem('fromRequest'); localStorage.removeItem('editingSkill'); setPage('create'); };
+  const profileUser = profileUid ? usersById[profileUid] : null;
 
 
   return (
@@ -67,10 +80,7 @@ export default function HomePage({ setPage }) {
           <p>みんなの得意から、次の一歩を見つけよう。</p>
         </div>
 
-        <div className="coin-balance">
-          ◉ <b>{profile.currentCoins}</b>
-          <small>Current Coins</small>
-        </div>
+        <button className="progress-link" onClick={() => setPage('progress')}>学習の記録を見る <span>→</span></button>
       </header>
 
 
@@ -105,12 +115,7 @@ export default function HomePage({ setPage }) {
           <p>{filtered.length}件のスキル</p>
         </div>
 
-        <button
-          className="outline"
-          onClick={() => setPage('ranking')}
-        >
-          ランキングを見る
-        </button>
+        <button className="primary" onClick={openNewSkill}>スキルを投稿する</button>
       </section>
 
 
@@ -126,9 +131,10 @@ export default function HomePage({ setPage }) {
         {filtered.map(s => (
           <SkillCard
             key={s.id}
-            skill={s}
+            skill={{ ...s, sellerAvatar: usersById[s.userId]?.avatar, sellerName: usersById[s.userId]?.username || s.sellerName }}
             onReserve={reserve}
             onEdit={s.userId === profile.uid ? editSkill : undefined}
+            onOpenProfile={setProfileUid}
             reserved={
               myBookings.some(
                 b => b.skillId === s.id
@@ -140,11 +146,11 @@ export default function HomePage({ setPage }) {
 
         {!filtered.length && (
           <div className="empty">
-            条件に合うスキルはまだありません。最初の出品者になりませんか？
+            条件に合うスキルはまだありません。最初の投稿者になりませんか？
           </div>
         )}
 
-      </div>
+      </div>{profileUser && <UserProfileModal user={profileUser} classId={profile.classId} onClose={() => setProfileUid(null)} />}
     </>
   );
 }

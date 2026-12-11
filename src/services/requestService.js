@@ -28,8 +28,6 @@ export async function createRequest(data, user) {
 
       description: data.description,
 
-      reward: Number(data.reward),
-
       preferredSchedule: data.preferredSchedule,
 
       userId: user.uid,
@@ -55,7 +53,7 @@ export async function updateRequest(id, data, user) {
   const reference = doc(db, 'requests', id);
   const snapshot = await getDoc(reference);
   if (!snapshot.exists() || snapshot.data().userId !== user.uid) throw new Error('自分が投稿したリクエストだけ編集できます。');
-  return updateDoc(reference, { title: String(data.title || '').trim(), subject: String(data.subject || '').trim(), category: String(data.category || 'Other').trim(), description: String(data.description || '').trim(), reward: Number(data.reward) || 0, preferredSchedule: String(data.preferredSchedule || '').trim() });
+  return updateDoc(reference, { title: String(data.title || '').trim(), subject: String(data.subject || '').trim(), category: String(data.category || 'Other').trim(), description: String(data.description || '').trim(), preferredSchedule: String(data.preferredSchedule || '').trim() });
 }
 
 export async function deleteRequest(id, user) {

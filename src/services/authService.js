@@ -38,10 +38,6 @@ export async function register({
       // デフォルトアイコン
       avatar: '🐻',
 
-      currentCoins: 100,
-      contributionCoins: 0,
-      monthlyContributionCoins: 0,
-      monthlyContributionKey: monthKey(),
       createdAt: serverTimestamp()
     }
   );

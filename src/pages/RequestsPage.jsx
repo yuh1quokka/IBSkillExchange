@@ -3,6 +3,9 @@ import { useRealtime } from '../hooks/useRealtime';
 import { deleteRequest, listenRequests } from '../services/requestService';
 import { useToast } from '../contexts/ToastContext';
 import { listenClassSkills } from '../services/skillService';
+import { listenClassUsers } from '../services/userService';
+import '../styles/requests.css';
+import { UserCircle } from 'lucide-react';
 
 export default function RequestsPage({ setPage }) {
 
@@ -14,9 +17,11 @@ export default function RequestsPage({ setPage }) {
     [profile.classId]
   );
   const { data: skillsData } = useRealtime((ok, fail) => listenClassSkills(profile.classId, ok, fail), [profile.classId]);
+  const { data: usersData } = useRealtime((ok, fail) => listenClassUsers(profile.classId, ok, fail), [profile.classId]);
 
-  const skills = skillsData ?? [];
-  const requests = (data ?? []).filter(request => {
+  const skills = Array.isArray(skillsData) ? skillsData : [];
+  const usersById = Object.fromEntries((Array.isArray(usersData) ? usersData : []).map(user => [user.uid, user]));
+  const requests = (Array.isArray(data) ? data : []).filter(request => {
     const answeredSkill = request.skillId ? skills.find(skill => skill.id === request.skillId) : null;
     return !answeredSkill || !(answeredSkill.currentStudents > 0);
   });
@@ -66,14 +71,10 @@ export default function RequestsPage({ setPage }) {
             className="skill-card"
           >
 
-            <div className="card-top">
+            <div className="request-author"><span className="request-author-avatar">{usersById[r.userId]?.avatar || <UserCircle size={18} />}</span><strong>{usersById[r.userId]?.username || r.userName}</strong></div><div className="card-top">
 
               <span className="tag">
                 {r.category}
-              </span>
-
-              <span className="coin">
-                ◉ {r.reward}
               </span>
 
             </div>
@@ -107,7 +108,7 @@ export default function RequestsPage({ setPage }) {
               ) : r.skillId ? (
 
                 <button disabled>
-                  出品済み
+                  投稿済み
                 </button>
 
               ) : (
@@ -135,7 +136,7 @@ export default function RequestsPage({ setPage }) {
 
   }}
 >
-  このリクエストに出品する
+  このリクエストに投稿する
 </button>
 
               )}

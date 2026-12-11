@@ -1,6 +1,5 @@
 import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from './firebase';
-import { monthKey } from '../utils/helpers';
 
 export function listenUser(uid, callback, onError) {
   return onSnapshot(
@@ -17,34 +16,21 @@ export function listenUser(uid, callback, onError) {
   );
 }
 
-export function listenRanking(classId, callback, onError) {
-  return onSnapshot(
-    query(
-      collection(db, 'users'),
-      where('classId', '==', classId),
-      where('monthlyContributionKey', '==', monthKey()),
-      orderBy('monthlyContributionCoins', 'desc')
-    ),
-    s => callback(s.docs.map(d => d.data())),
-    onError
-  );
-}
-
-export function listenHistories(uid, callback, onError) {
-  return onSnapshot(
-    query(
-      collection(db, 'histories'),
-      where('userId', '==', uid),
-      orderBy('createdAt', 'desc')
-    ),
-    s => callback(s.docs.map(d => ({ id: d.id, ...d.data() }))),
-    onError
-  );
+export function listenClassUsers(classId, callback, onError) {
+  return onSnapshot(query(collection(db, 'users'), where('classId', '==', classId)), snapshot => callback(snapshot.docs.map(item => item.data())), onError);
 }
 
 export function listenTodayStudySessions(uid, dayKey, callback, onError) {
   return onSnapshot(
     query(collection(db, 'studySessions'), where('userId', '==', uid), where('dayKey', '==', dayKey)),
+    snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))),
+    onError
+  );
+}
+
+export function listenStudySessions(uid, callback, onError) {
+  return onSnapshot(
+    query(collection(db, 'studySessions'), where('userId', '==', uid)),
     snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))),
     onError
   );

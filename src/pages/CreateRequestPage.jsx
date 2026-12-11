@@ -9,7 +9,6 @@ const initial = {
   subject: '',
   category: 'Biology',
   description: '',
-  reward: 10,
   preferredSchedule: ''
 };
 
@@ -141,23 +140,7 @@ export default function CreateRequestPage({ setPage }) {
 
         </label>
 
-        <div className="two-col">
-
-          <label>
-
-            お礼コイン
-
-            <input
-              required
-              min="1"
-              type="number"
-              name="reward"
-              value={form.reward}
-              onChange={update}
-            />
-
-          </label>
-
+        <div>
           <label>
 
             希望日時・時間帯

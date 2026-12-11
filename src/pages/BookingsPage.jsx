@@ -27,7 +27,7 @@ export default function BookingsPage() {
     received: []
   };
   const { data: skillsData } = useRealtime((ok, fail) => listenClassSkills(profile.classId, ok, fail), [profile.classId]);
-  const skillsById = Object.fromEntries((skillsData ?? []).map(skill => [skill.id, skill]));
+  const skillsById = Object.fromEntries((Array.isArray(skillsData) ? skillsData : []).map(skill => [skill.id, skill]));
   const [focusedId, setFocusedId] = useState(() => localStorage.getItem('selectedBookingId') || '');
   const focusedBooking = [...bookings.made, ...bookings.received].find(booking => booking.id === focusedId);
   const focusedSkill = focusedBooking ? skillsById[focusedBooking.skillId] : null;
@@ -38,7 +38,7 @@ export default function BookingsPage() {
 
     try {
       await completeLesson(id, authUser.uid);
-      toast('レッスンを完了しました。コインを送金しました！');
+      toast('レッスンを完了しました。学び合いの記録を更新しました。');
     } catch (e) {
       toast(e.message || '完了処理に失敗しました。', 'error');
     } finally {
@@ -107,7 +107,7 @@ export default function BookingsPage() {
         </p>
       )}
 
-      {focusedBooking && <section className="booking-detail"><div className="section-heading"><div><p className="eyebrow">BOOKING DETAILS</p><h2>{focusedBooking.skillTitle}</h2></div><button className="outline" onClick={clearFocusedBooking}>閉じる</button></div><div className="detail-grid"><span>教科<b>{focusedBooking.subject || '未設定'}</b></span><span>カテゴリー<b>{focusedBooking.category || '未設定'}</b></span><span>出品者<b>{focusedBooking.sellerName}</b></span><span>参加者<b>{(focusedSkill?.participantNames || focusedBooking.participantNames || [focusedBooking.buyerName]).join('、')}</b></span><span>日付・時間<b>{focusedBooking.availableDate} · {formatTimeRange(focusedBooking.startTime, focusedBooking.duration)}</b></span><span>所要時間<b>{focusedBooking.duration}分</b></span><span>ステータス<b>{focusedBooking.status === 'completed' ? '完了' : '予約中'}</b></span></div></section>}
+      {focusedBooking && <section className="booking-detail"><div className="section-heading"><div><p className="eyebrow">BOOKING DETAILS</p><h2>{focusedBooking.skillTitle}</h2></div><button className="outline" onClick={clearFocusedBooking}>閉じる</button></div><div className="detail-grid"><span>教科<b>{focusedBooking.subject || '未設定'}</b></span><span>カテゴリー<b>{focusedBooking.category || '未設定'}</b></span><span>投稿者<b>{focusedBooking.sellerName}</b></span><span>参加者<b>{(focusedSkill?.participantNames || focusedBooking.participantNames || [focusedBooking.buyerName]).join('、')}</b></span><span>日付・時間<b>{focusedBooking.availableDate} · {formatTimeRange(focusedBooking.startTime, focusedBooking.duration)}</b></span><span>所要時間<b>{focusedBooking.duration}分</b></span><span>ステータス<b>{focusedBooking.status === 'completed' ? '完了' : '予約中'}</b></span></div></section>}
 
       {list('予約したレッスン', bookings.made, true)}
       {list('予約を受けたレッスン', bookings.received, false)}

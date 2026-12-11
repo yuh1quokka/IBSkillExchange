@@ -16,6 +16,10 @@ import { supabase } from './supabase';
 
 const BUCKET_NAME = 'note-images';
 
+// =========================
+// Safe File Name
+// =========================
+
 const safeFileName = (file, index) => {
   const extension = file.name.includes('.')
     ? file.name
@@ -28,6 +32,10 @@ const safeFileName = (file, index) => {
     .slice(2, 8)}${extension}`;
 };
 
+// =========================
+// Listen Notes
+// =========================
+
 export function listenNotes(classId, callback, onError) {
   return onSnapshot(
     query(
@@ -35,13 +43,70 @@ export function listenNotes(classId, callback, onError) {
       where('classId', '==', classId),
       orderBy('createdAt', 'desc')
     ),
-    (snapshot) =>
-      callback(
-        snapshot.docs.map((item) => ({
-          id: item.id,
-          ...item.data(),
-        }))
-      ),
+    async (snapshot) => {
+      try {
+        const notes = await Promise.all(
+          snapshot.docs.map(async (item) => {
+            const note = {
+              id: item.id,
+              ...item.data(),
+            };
+
+            const paths = Array.isArray(note.imagePaths)
+              ? note.imagePaths.filter(Boolean)
+              : [];
+
+            // 保存場所がない場合はそのまま返す
+            if (paths.length === 0) {
+              return note;
+            }
+
+            // =========================
+            // 新しいSigned URLを取得
+            // =========================
+
+            const imageUrls = await Promise.all(
+              paths.map(async (path) => {
+                const { data, error } =
+                  await supabase.storage
+                    .from(BUCKET_NAME)
+                    .createSignedUrl(
+                      path,
+                      60 * 60 * 24
+                    );
+
+                if (error) {
+                  console.error(
+                    '画像URLの取得に失敗しました:',
+                    error
+                  );
+
+                  return '';
+                }
+
+                return data?.signedUrl || '';
+              })
+            );
+
+            return {
+              ...note,
+              imageUrls: imageUrls.filter(Boolean),
+            };
+          })
+        );
+
+        callback(notes);
+      } catch (error) {
+        console.error(
+          'ノートの読み込みに失敗しました:',
+          error
+        );
+
+        if (onError) {
+          onError(error);
+        }
+      }
+    },
     onError
   );
 }
@@ -75,6 +140,10 @@ export async function createNote({
   try {
     const imageUrls = [];
 
+    // =========================
+    // Upload Images
+    // =========================
+
     for (
       let index = 0;
       index < files.length;
@@ -95,6 +164,10 @@ export async function createNote({
         throw uploadError;
       }
 
+      // =========================
+      // Create Signed URL
+      // =========================
+
       const {
         data,
         error: urlError,
@@ -102,7 +175,7 @@ export async function createNote({
         .from(BUCKET_NAME)
         .createSignedUrl(
           path,
-          60 * 60 * 24 * 7
+          60 * 60 * 24
         );
 
       if (urlError) {
@@ -112,19 +185,26 @@ export async function createNote({
       imageUrls.push(data.signedUrl);
     }
 
-    await setDoc(noteRef, {
-  uid: profile.uid,
-  username: profile.username || 'クラスメイト',
-  avatar: profile.avatar || '👤',
-  classId: profile.classId || '',
-  title: title.trim(),
-  subject: subject || 'Others',
-  imageUrls,
-  imagePaths,
-  createdAt: serverTimestamp(),
-});
+    // =========================
+    // Save Note to Firestore
+    // =========================
 
+    await setDoc(noteRef, {
+      uid: profile.uid,
+      username: profile.username || 'クラスメイト',
+      avatar: profile.avatar || '👤',
+      classId: profile.classId || '',
+      title: title.trim(),
+      subject: subject || 'Others',
+      imageUrls,
+      imagePaths,
+      createdAt: serverTimestamp(),
+    });
   } catch (error) {
+    // =========================
+    // Cleanup Uploaded Images
+    // =========================
+
     await Promise.all(
       imagePaths.map((path) =>
         supabase.storage
@@ -171,7 +251,7 @@ export async function updateNote({
 
   try {
     // =========================
-    // 新しい画像をアップロード
+    // Upload New Images
     // =========================
 
     for (
@@ -200,6 +280,10 @@ export async function updateNote({
 
       newUploadedPaths.push(path);
 
+      // =========================
+      // Create Signed URL
+      // =========================
+
       const {
         data,
         error: urlError,
@@ -207,7 +291,7 @@ export async function updateNote({
         .from(BUCKET_NAME)
         .createSignedUrl(
           path,
-          60 * 60 * 24 * 7
+          60 * 60 * 24
         );
 
       if (urlError) {
@@ -218,7 +302,7 @@ export async function updateNote({
     }
 
     // =========================
-    // 最終的に残す画像
+    // Final Images
     // =========================
 
     const finalImageUrls = [
@@ -232,7 +316,7 @@ export async function updateNote({
     ];
 
     // =========================
-    // 削除された古い画像を判定
+    // Find Deleted Images
     // =========================
 
     const pathsToDelete = oldPaths.filter(
@@ -241,7 +325,7 @@ export async function updateNote({
     );
 
     // =========================
-    // Firestore更新
+    // Update Firestore
     // =========================
 
     await updateDoc(
@@ -255,7 +339,7 @@ export async function updateNote({
     );
 
     // =========================
-    // Storageから削除
+    // Delete Removed Images
     // =========================
 
     if (pathsToDelete.length > 0) {
@@ -273,8 +357,10 @@ export async function updateNote({
       }
     }
   } catch (error) {
-    // Firestore更新前に新規アップロードで失敗した場合、
-    // 新しくアップロードした画像だけ削除
+    // =========================
+    // Cleanup New Uploads
+    // =========================
+
     if (newUploadedPaths.length > 0) {
       await supabase.storage
         .from(BUCKET_NAME)
@@ -295,6 +381,10 @@ export async function deleteNote(note) {
     ? note.imagePaths
     : [];
 
+  // =========================
+  // Delete Images from Storage
+  // =========================
+
   if (paths.length) {
     const { error } =
       await supabase.storage
@@ -305,6 +395,10 @@ export async function deleteNote(note) {
       throw error;
     }
   }
+
+  // =========================
+  // Delete Note from Firestore
+  // =========================
 
   await deleteDoc(
     doc(db, 'notes', note.id)

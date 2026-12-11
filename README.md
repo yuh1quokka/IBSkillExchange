@@ -1,6 +1,6 @@
 # IB Skill Exchange
 
-IB生徒が同じクラス内で得意をレッスンとして出品・予約し、受講完了後にコインを移動するリアルタイム・スキルシェアMVPです。
+IB生徒が同じクラス内で得意をレッスンとして出品・予約し、学び合いの記録を残せるリアルタイム・スキルシェアMVPです。
 
 ## フォルダ構成
 
@@ -9,7 +9,7 @@ src/components    # 再利用UI（ナビゲーション、カード、ローデ�
 src/contexts      # Firebase認証とトースト通知の状態
 src/hooks         # Firestore購読用フック
 src/pages         # 各画面
-src/services      # Auth/Firestore の読み書き・決済トランザクション
+src/services      # Auth/Firestore の読み書き・予約と学習記録
 src/constants     # カテゴリーとクラス
 src/types         # ドメイン定数とFirestoreスキーマの注釈
 ```
@@ -18,14 +18,14 @@ src/types         # ドメイン定数とFirestoreスキーマの注釈
 
 | Collection | 主なフィールド |
 | --- | --- |
-| `users/{uid}` | `uid`, `username`, `email`, `classId`, `currentCoins`, `contributionCoins`, `monthlyContributionCoins`, `monthlyContributionKey`, `createdAt` |
-| `skills/{id}` | `userId`, `sellerName`, `classId`, `title`, `subject`, `category`, `description`, `price`, `duration`, `availableTime`, `isActive`, `createdAt` |
-| `bookings/{id}` | `buyerId`, `sellerId`, 両者名、`skillId`, `skillTitle`, `classId`, `price`, `duration`, `availableTime`, `bookingTime`, `status`, `completedAt` |
+| `users/{uid}` | `uid`, `username`, `email`, `classId`, `avatar`, `createdAt` |
+| `skills/{id}` | `userId`, `sellerName`, `classId`, `title`, `subject`, `category`, `description`, `duration`, `availableDate`, `startTime`, `isActive`, `createdAt` |
+| `bookings/{id}` | `buyerId`, `sellerId`, 両者名、`skillId`, `skillTitle`, `classId`, `duration`, `availableDate`, `startTime`, `bookingTime`, `status`, `completedAt` |
 | `histories/{id}` | `userId`, `classId`, `type`, `amount`, `description`, `bookingId`, `createdAt` |
 | `notifications/{id}` | `userId`, `title`, `message`, `isRead`, `createdAt` |
 | `classes/{id}` | `className`, `members`, `createdAt` |
 
-スキル・予約に `classId` と必要な表示情報を保存することで、クラス単位の検索と表示が参照一回で完結します。`completeLesson` は Firestore transaction を使い、残高、貢献度、完了ステータス、双方の履歴をまとめて書き込みます。月初の最初の完了時に月間貢献値をリセットします。
+スキル・予約に `classId` と必要な表示情報を保存することで、クラス単位の検索と表示が参照一回で完結します。`completeLesson` は Firestore transaction を使い、完了ステータス、出品状態、通知をまとめて更新します。
 
 ## 環境構築
 
@@ -71,4 +71,4 @@ git push -u origin main
 3. Deploy を実行します。
 4. Firebase Authentication → Settings → Authorized domains に Vercel のドメインを追加します。
 
-Build command は `npm run build`、出力先は `dist` です。Firestore のリアルタイムリスナーにより、スキル、予約、プロフィール、ランキング、残高、履歴は複数端末間で自動同期されます。
+Build command は `npm run build`、出力先は `dist` です。Firestore のリアルタイムリスナーにより、スキル、予約、プロフィール、学習記録、Live学習状態は複数端末間で自動同期されます。

@@ -8,4 +8,5 @@
   ,{ "collectionGroup": "studySessions", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "dayKey", "order": "ASCENDING" }] }
   ,{ "collectionGroup": "activeStudySessions", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "classId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }] }
   ,{ "collectionGroup": "notes", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "classId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] }
+  ,{ "collectionGroup": "testResults", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "testDate", "order": "ASCENDING" }] }
 ] }

@@ -76,14 +76,14 @@ export default function ProfilePage({ setPage }) {
     [authUser.uid]
   );
 
-  const skills = skillsData ?? [];
+  const skills = Array.isArray(skillsData) ? skillsData : [];
 
   const bookings = bookingsData ?? {
     made: [],
     received: []
   };
 
-  const notifications = notificationsData ?? [];
+  const notifications = Array.isArray(notificationsData) ? notificationsData : [];
 
   const unreadNotifications = notifications.filter(
     notification => !notification.read
@@ -127,7 +127,7 @@ export default function ProfilePage({ setPage }) {
           ? 'bookings'
           : notification.type === 'request_answered'
             ? 'requests'
-            : 'history'
+            : 'home'
       )
     );
   };
@@ -259,13 +259,6 @@ export default function ProfilePage({ setPage }) {
             onClick={() => setPage('bookings')}
           >
             予約を見る
-          </button>
-
-          <button
-            className="outline"
-            onClick={() => setPage('history')}
-          >
-            履歴を見る
           </button>
 
           <button
@@ -424,21 +417,21 @@ export default function ProfilePage({ setPage }) {
 
         <div>
           <b>
-            {profile.currentCoins ?? 0}
+            {skills.length}
           </b>
 
           <span>
-            Current Coins
+            My Skills
           </span>
         </div>
 
         <div>
           <b>
-            {profile.contributionCoins ?? 0}
+            {allBookings.length}
           </b>
 
           <span>
-            Contribution Coins
+            Lessons
           </span>
         </div>
 
@@ -448,7 +441,7 @@ export default function ProfilePage({ setPage }) {
           </b>
 
           <span>
-            出品中スキル
+            投稿中スキル
           </span>
         </div>
 
@@ -549,7 +542,7 @@ export default function ProfilePage({ setPage }) {
       <section className="booking-section">
 
         <h2>
-          出品中のスキル
+          投稿中のスキル
         </h2>
 
         <div className="skill-grid compact">
@@ -568,7 +561,7 @@ export default function ProfilePage({ setPage }) {
           {!skills.length && (
 
             <div className="empty">
-              出品中のスキルはありません。
+              投稿中のスキルはありません。
             </div>
 
           )}

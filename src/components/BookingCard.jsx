@@ -29,7 +29,6 @@ export default function BookingCard({
           {isBuyer
             ? `学び合う相手: ${booking.sellerName}`
             : `学び合う相手: ${booking.buyerName}`}
-          {' '}· ◉ {booking.price}
         </p>
 
         <small>
